@@ -1,0 +1,184 @@
+--// Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+--// Player
+local LocalPlayer = Players.LocalPlayer
+
+--// GUI Instances
+local ScreenGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local FrameCorner = Instance.new("UICorner")
+
+local SizeBox = Instance.new("TextBox")
+local SizeBoxCorner = Instance.new("UICorner")
+
+local ToggleButton = Instance.new("TextButton")
+local ToggleButtonCorner = Instance.new("UICorner")
+
+local CollapseButton = Instance.new("TextButton")
+local CollapseButtonCorner = Instance.new("UICorner")
+
+--// State
+local Collapsed = false
+local TargetPlayers = {}
+
+--// GUI Setup
+ScreenGui.Parent = game.CoreGui
+
+MainFrame.Parent = ScreenGui
+MainFrame.Size = UDim2.new(0, 160, 0, 110)
+MainFrame.Position = UDim2.new(0.5, -80, 0.5, -55)
+MainFrame.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.ClipsDescendants = true
+MainFrame.BackgroundTransparency = 0.2
+MainFrame.Visible = true
+
+FrameCorner.Parent = MainFrame
+FrameCorner.CornerRadius = UDim.new(0, 10)
+
+--// Info Text (by ??)
+local InfoText = Instance.new("TextLabel")
+local InfoTextCorner = Instance.new("UICorner")
+
+InfoText.Parent = MainFrame
+InfoText.Size = UDim2.new(0, 120, 0, 18)
+
+-- 📍 Căn GIỮA frame, phía dưới
+InfoText.AnchorPoint = Vector2.new(0.5, 0)
+InfoText.Position = UDim2.new(0.6, 0, 0, 85)
+
+InfoText.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+InfoText.BackgroundTransparency = 1
+InfoText.BorderSizePixel = 0
+
+InfoText.Text = "cracked by romd3976"
+InfoText.TextColor3 = Color3.fromRGB(200, 200, 200)
+InfoText.TextScaled = true
+InfoText.Font = Enum.Font.Gotham
+
+InfoTextCorner.Parent = InfoText
+InfoTextCorner.CornerRadius = UDim.new(0, 8)
+
+
+--// Collapse Button
+CollapseButton.Parent = MainFrame
+CollapseButton.Size = UDim2.new(0, 160, 0, 20)
+CollapseButton.Position = UDim2.new(0, 0, 0, 0)
+CollapseButton.Text = "▼"
+CollapseButton.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+CollapseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+CollapseButtonCorner.Parent = CollapseButton
+CollapseButtonCorner.CornerRadius = UDim.new(0, 10)
+
+--// Size Input
+SizeBox.Parent = MainFrame
+SizeBox.Size = UDim2.new(0, 140, 0, 25)
+SizeBox.Position = UDim2.new(0, 10, 0, 25)
+SizeBox.Text = "10"
+SizeBox.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+SizeBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+SizeBoxCorner.Parent = SizeBox
+SizeBoxCorner.CornerRadius = UDim.new(0, 10)
+
+--// Toggle Button
+ToggleButton.Parent = MainFrame
+ToggleButton.Size = UDim2.new(0, 140, 0, 25)
+ToggleButton.Position = UDim2.new(0, 10, 0, 55)
+ToggleButton.Text = "Enable Hitbox"
+ToggleButton.BackgroundColor3 = Color3.fromRGB(90, 90, 90)
+ToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+ToggleButtonCorner.Parent = ToggleButton
+ToggleButtonCorner.CornerRadius = UDim.new(0, 10)
+
+--// Global values (giữ như bản gốc)
+_G.HeadSize = tonumber(SizeBox.Text) or 10
+_G.Disabled = true
+
+--// Update target players
+local function UpdatePlayers()
+    TargetPlayers = {}
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer
+        and plr.Character
+        and plr.Character:FindFirstChild("HumanoidRootPart") then
+            table.insert(TargetPlayers, plr)
+        end
+    end
+end
+
+--// Size input
+SizeBox.FocusLost:Connect(function()
+    local value = tonumber(SizeBox.Text)
+    if value then
+        _G.HeadSize = value
+    else
+        SizeBox.Text = tostring(_G.HeadSize)
+    end
+end)
+
+--// Toggle hitbox
+ToggleButton.MouseButton1Click:Connect(function()
+    _G.Disabled = not _G.Disabled
+    ToggleButton.Text = _G.Disabled and "Enable Hitbox" or "Disable Hitbox"
+
+    if _G.Disabled then
+        for _, plr in ipairs(TargetPlayers) do
+            if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                local hrp = plr.Character.HumanoidRootPart
+                hrp.Size = Vector3.new(2, 2, 1)
+                hrp.Transparency = 0
+                hrp.Material = Enum.Material.Plastic
+                hrp.CanCollide = true
+            end
+        end
+    end
+end)
+
+--// Collapse GUI
+CollapseButton.MouseButton1Click:Connect(function()
+    Collapsed = not Collapsed
+
+    local goalSize = Collapsed
+        and UDim2.new(0, 160, 0, 20)
+        or UDim2.new(0, 160, 0, 110)
+
+    local tween = TweenService:Create(
+        MainFrame,
+        TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+        { Size = goalSize }
+    )
+
+    tween:Play()
+    CollapseButton.Text = Collapsed and "▲" or "▼"
+end)
+
+--// Apply hitbox
+RunService.RenderStepped:Connect(function()
+    if _G.Disabled then return end
+
+    for _, plr in ipairs(TargetPlayers) do
+        if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+            local hrp = plr.Character.HumanoidRootPart
+            hrp.Size = Vector3.new(_G.HeadSize, _G.HeadSize, _G.HeadSize)
+            hrp.Transparency = 0.7
+            hrp.Material = Enum.Material.Neon
+            hrp.BrickColor = BrickColor.new("Really blue")
+            hrp.CanCollide = false
+        end
+    end
+end)
+
+--// Loop update player list
+while true do
+    UpdatePlayers()
+    task.wait(1)
+end
